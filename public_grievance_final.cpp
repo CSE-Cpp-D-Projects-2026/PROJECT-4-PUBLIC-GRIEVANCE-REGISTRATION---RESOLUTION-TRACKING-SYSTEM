@@ -1,11 +1,10 @@
-#include<iostream>
-#include<fstream>
-#include<string>
+#include<bits/stdc++.h>
 using namespace std;
 class Citizen  
 {
+    protected:
     string citizenname;
-    int phone;
+    string phone;
     string address;
     int citizenID;
     static int citizenCount;
@@ -14,11 +13,12 @@ class Citizen
     {
         citizenID=citizenCount++;
     }
-    Citizen(string name,int ph,string add)
+    Citizen(string name,string ph,string add)
     {
-        citizenname=name;
-        phone=ph;
-        address=add;
+        
+        this->citizenname=name;
+        this->phone=ph;
+        this->address=add;
     }
     void adduser()
     {
@@ -36,9 +36,10 @@ class Citizen
         cout<<"Address: "<<address<<endl;
     }
 };
-int Citizen::citizenCount=1;  
+int Citizen::citizenCount=0;  
 class Grievance : public Citizen  
 {
+    protected:
     int grievanceID,choice,date,categoryID;
     static int grievancecount;
     string description,status,location,categoryname;
@@ -49,10 +50,10 @@ class Grievance : public Citizen
     }
     Grievance(string descr,int d,string loc,int ch)
     {
-        description=descr;
-        date=d;
-        location=loc;
-        choice=ch;
+        this->description=descr;
+        this->date=d;
+        this->location=loc;
+        this->choice=ch;
     }
     void getgrievance()
     {
@@ -61,55 +62,54 @@ class Grievance : public Citizen
         {
             case 1:
             {
-             categoryID=1001; 
-             categoryname="Road";
+             this->categoryID=1001; 
+             this->categoryname="Road";
              break;  
             }
             case 2:
             {
-             categoryID=1002; 
-             categoryname="Water supply";  
+             this->categoryID=1002; 
+             this->categoryname="Water supply";  
              break;  
             }
             case 3:
             {
-             categoryID=1003;  
-             categoryname="Drainage"; 
+             this->categoryID=1003;  
+             this->categoryname="Drainage"; 
              break;  
             }
             case 4:
             {
-             categoryID=1004;  
-             categoryname="Sanitation"; 
+             this->categoryID=1004;  
+             this->categoryname="Sanitation"; 
              break;  
             }
             case 5:
             {
-             categoryID=1005;  
-                categoryname="Street Lights"; 
+             this->categoryID=1005;  
+             this->categoryname="Street Lights"; 
              break;  
             }
             case 6:
             {
-             categoryID=1006;  
-             categoryname="Waste Management"; 
+             this->categoryID=1006;  
+             this->categoryname="Waste Management"; 
              break;  
             }
             case 7:
             {
-             categoryID=1007;  
-                categoryname="Public Facilities"; 
+             this->categoryID=1007;  
+             this->categoryname="Public Facilities"; 
              break;  
             }
             case 8:
             {
-             categoryID=1008; 
-                categoryname="Others";  
+             this->categoryID=1008; 
+             this->categoryname="Others";  
              break;  
-
-             default:
-                cout<<"Invalid choice"<<endl;
             }
+            default:
+                cout<<"Invalid choice"<<endl;
         }
     }
     void viewstatus()
@@ -118,14 +118,26 @@ class Grievance : public Citizen
     }
 
 };
+class Department : public Grievance
+{
+    int contact;
+    string department_name;
+    public:
+    
+    void display()
+    {
+        cout<<"\nDepartment Name : "<<categoryID;
+    }
+
+};
 int Grievance::grievancecount=500;
 int main()
 {
-
+    vector<Citizen> citizen;
     cout<<"Welcome to the Public Grievance Portal"<<endl;
     int choice;
-    string name,address;
-    int ph;
+    string name,new_name,new_address,address;
+    string ph,new_ph;
     
     do
     {
@@ -137,40 +149,74 @@ int main()
     {
         case 1:
         {
+            string line;
+            bool found=false;
             cout<<"==============================="<<endl;
             cout<<"Enter your name: ";
             getline(cin,name);
-            cout<<"Enter your phone number: ";
-            cin>>ph;
-            cin.ignore();
-            cout<<"Enter your address: ";
-            getline(cin,address);
-            cout<<"==============================="<<endl;
-            ofstream file1;
-            file1.open("citizen details.txt",ios::app);
-            file1<<"Name : "<<name<<" Phone : "<<ph<<" Address : "<<address<<endl;
-            file1.close();
-            Citizen c1(name,ph,address);
-            c1.adduser();
+            fstream file;
+            file.open("citizen details.txt",ios::app);
+            while(getline(file,line))
+            {
+                if(line.find(name)!=string::npos)
+                {
+                    cout<<"\n\ncitizen already registered";
+                }
+                else
+                {
+                    cout<<"Enter your phone number: ";
+                    cin>>ph;
+                    cin.ignore();
+                    cout<<"Enter your address: ";
+                    getline(cin,address);
+                    cout<<"==============================="<<endl;
+                    file<<"Name : "<<name<<" Phone : "<<ph<<" Address : "<<address<<endl;
+                    file.close();
+                    citizen.emplace_back (name,ph,address);
+                    citizen.adduser();
+                }
+            }
+            file.close();
             break;
         }
         case 2:
         {
-            cout<<"==============================="<<endl;
-            cout<<"Enter your modified name: ";
-            getline(cin,name);
-            cout<<"Enter your modified phone number: ";
-            cin>>ph;
-            cin.ignore();
-            cout<<"Enter your modified address: ";
-            getline(cin,address);
-            cout<<"==============================="<<endl;
-            ofstream file1;
+            string line;
+            bool found=false;
+            fstream file1,file2;
             file1.open("citizen details.txt",ios::app);
-            file1<<"Name : "<<name<<" Phone : "<<ph<<" Address : "<<address<<endl;
-            file1.close();
-            Citizen c1(name,ph,address);
-            c1.modifyuser();
+            file2.open("temp.txt",ios::app);
+            cout<<"==============================="<<endl;
+            cout<<"Enter the name which you want to modify : ";
+            cin>>name;
+            while(getline(file1,line))
+            {
+                if(line.find(name)!=string::npos)
+                {
+                   found=true;
+                   cout<<"Enter your modified name: ";
+                   getline(cin,new_name);
+                   cout<<"Enter your modified phone number: ";
+                   cin>>new_ph;
+                   cin.ignore();
+                   cout<<"Enter your modified address: ";
+                   getline(cin,new_address);
+                   cout<<"==============================="<<endl;
+                   file2<<"Name : "<<new_name<<" Phone : "<<new_ph<<" Address : "<<new_address<<endl;
+
+                }
+                else cout<<"\nCitizen not found. you can add new citizen.";
+                file1.close();
+                file2.close();
+                if(found)
+                {
+                    remove("citizen details.txt");
+                    rename("temp.txt","citizen details.txt");
+                }
+                else remove("temp.txt");
+            }
+            citizen.push_back(name,ph,address);
+            citizen.modifyuser();
             break;
         }
         case 3:
@@ -217,7 +263,6 @@ int main()
             cout<<"Enter the location of your grievance  : ";
             getline(cin,location);
             cout<<"Enter the date of greivance (DD-MM-YYYY) : ";
-            cin.ignore();
             cin>>date;
             ofstream file1;
             file1.open("citizen details.txt",ios::app);
@@ -226,11 +271,14 @@ int main()
             Grievance g1(description,date,location,choice);
             g1.getgrievance();
             break;
+
         }
         
     }
   }while(choice!=6);
-
+     
+  Department d1;
+    d1.display();
     
     
     return 0;
