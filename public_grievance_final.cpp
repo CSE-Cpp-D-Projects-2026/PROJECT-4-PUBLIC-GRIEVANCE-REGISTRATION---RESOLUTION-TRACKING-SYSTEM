@@ -9,13 +9,9 @@ class Citizen
     int citizenID;
     static int citizenCount;
     public:
-    Citizen()
-    {
-        citizenID=citizenCount++;
-    }
     Citizen(string name,string ph,string add)
     {
-        
+        citizenID=citizenCount++;
         this->citizenname=name;
         this->phone=ph;
         this->address=add;
@@ -36,20 +32,17 @@ class Citizen
         cout<<"Address: "<<address<<endl;
     }
 };
-int Citizen::citizenCount=0;  
+int Citizen::citizenCount=1;  
 class Grievance : public Citizen  
 {
     protected:
-    int grievanceID,choice,date,categoryID;
+    int grievanceID,choice,categoryID;
     static int grievancecount;
-    string description,status,location,categoryname;
+    string description,status,location,categoryname,date;
     public:
-    Grievance()
+    Grievance(string descr,string d,string loc,int ch)
     {
-       grievanceID=grievancecount++;
-    }
-    Grievance(string descr,int d,string loc,int ch)
-    {
+        grievanceID=grievancecount++;
         this->description=descr;
         this->date=d;
         this->location=loc;
@@ -118,19 +111,27 @@ class Grievance : public Citizen
     }
 
 };
-class Department : public Grievance
+int Grievance::grievancecount=500;
+
+/*class Department : public Grievance
 {
     int contact;
     string department_name;
     public:
-    
+    Department
+    {
+
+    }
     void display()
     {
         cout<<"\nDepartment Name : "<<categoryID;
     }
 
-};
-int Grievance::grievancecount=500;
+};*/
+
+
+
+
 int main()
 {
     vector<Citizen> citizen;
@@ -161,6 +162,7 @@ int main()
                 if(line.find(name)!=string::npos)
                 {
                     cout<<"\n\ncitizen already registered";
+                    break;
                 }
                 else
                 {
@@ -173,7 +175,8 @@ int main()
                     file<<"Name : "<<name<<" Phone : "<<ph<<" Address : "<<address<<endl;
                     file.close();
                     citizen.emplace_back (name,ph,address);
-                    citizen.adduser();
+                    Citizen.back().adduser();
+                    break;
                 }
             }
             file.close();
@@ -188,7 +191,7 @@ int main()
             file2.open("temp.txt",ios::app);
             cout<<"==============================="<<endl;
             cout<<"Enter the name which you want to modify : ";
-            cin>>name;
+            getline(cin,name);
             while(getline(file1,line))
             {
                 if(line.find(name)!=string::npos)
@@ -203,9 +206,13 @@ int main()
                    getline(cin,new_address);
                    cout<<"==============================="<<endl;
                    file2<<"Name : "<<new_name<<" Phone : "<<new_ph<<" Address : "<<new_address<<endl;
-
+                    break;
                 }
-                else cout<<"\nCitizen not found. you can add new citizen.";
+                else
+                {
+                     cout<<"\nCitizen not found. you can add new citizen.";
+                     break;
+                }
                 file1.close();
                 file2.close();
                 if(found)
@@ -215,8 +222,8 @@ int main()
                 }
                 else remove("temp.txt");
             }
-            citizen.push_back(name,ph,address);
-            citizen.modifyuser();
+            citizen.emplace_back(new_name,new_ph,new_address);
+            Citizen.back().modifyuser();
             break;
         }
         case 3:
@@ -245,14 +252,14 @@ int main()
         }
         case 4:
         {
-            Citizen c1(name,ph,address);
-            c1.display();
+            citizen.emplace_back(name,ph,address);
+            Citizen.back().display();
             break;
         }
         case 5:
         {
-        int choice,date;   
-        string description,status,location;
+        int choice;   
+        string description,status,location,date;
             cout<<"\n\nChoose your category of grievance"<<endl;
             cout<<"1. Road\n2. Water supply\n3. Drainage\n4. Sanitation\n5. Street Lights\n6. Waste Management\n7. Public Facilities\n8. Others"<<endl;
             cout<<"\nEnter your choice: ";
@@ -263,9 +270,9 @@ int main()
             cout<<"Enter the location of your grievance  : ";
             getline(cin,location);
             cout<<"Enter the date of greivance (DD-MM-YYYY) : ";
-            cin>>date;
+            getline(cin,date);
             ofstream file1;
-            file1.open("citizen details.txt",ios::app);
+            file1.open("grievance details.txt",ios::app);
             file1<<"Description : "<<description<<endl<<" Date : "<<date<<endl<<" Location : "<<location<<endl;
             file1.close();
             Grievance g1(description,date,location,choice);
@@ -277,8 +284,8 @@ int main()
     }
   }while(choice!=6);
      
-  Department d1;
-    d1.display();
+ // Department d1;
+  //  d1.display();
     
     
     return 0;
