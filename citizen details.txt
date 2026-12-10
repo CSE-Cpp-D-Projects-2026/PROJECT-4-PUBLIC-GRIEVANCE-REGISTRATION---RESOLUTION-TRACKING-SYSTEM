@@ -1,0 +1,3 @@
+Name : zadok Phone : 1234 Address : xxx
+Name : sam Phone : 4567 Address : yyy
+Name : shashank Phone : 9876 Address : zzz
