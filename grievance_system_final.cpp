@@ -57,8 +57,8 @@ const string F_CITIZENS = "citizens.txt";
 const string F_DEPTS = "departments.txt";
 const string F_ASSIGN = "assignments.txt";
 const string F_HISTORY = "history.txt";
-const string F_GRIEV = "grievances.dat";    // binary
-const string F_FEEDBACK = "feedback.dat";   // binary
+const string F_GRIEV = "grievances.dat";
+const string F_FEEDBACK = "feedback.dat";
 
 inline const char* statusName(Status s) { return STATUS_NAMES[static_cast<int>(s)]; }
 inline const char* priorityName(int p) { return (p >= 1 && p <= 3) ? PRIORITY_NAMES[p - 1] : "?"; }
@@ -83,7 +83,7 @@ string toUpper(string s) {
     transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(toupper(c)); });
     return s;
 }
-string sanitize(string s) {   // keeps text files parseable: '|' and control chars removed
+string sanitize(string s) {
     for (char& c : s) {
         if (c == '|') c = '/';
         else if (c == '\n' || c == '\r' || c == '\t') c = ' ';
@@ -127,10 +127,8 @@ string toStr(const T& v) {
     o << v;
     return o.str();
 }
-template <>   // specialization for bool
+template <>
 string toStr<bool>(const bool& v) { return v ? "Yes" : "No"; }
-
-// ---- console output helpers (overloading + default arguments) ----
 void printLine(char ch = '-', int n = 78) { cout << string(n, ch) << '\n'; }
 void printHeader(const string& title, char ch = '=') {
     cout << '\n';
@@ -155,7 +153,7 @@ struct Date {
         if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1) return false;
         return d <= daysInMonth(m, y);
     }
-    long serial() const {   // days since 1970-01-01
+    long serial() const {
         int yy = year - (month <= 2 ? 1 : 0);
         long era = (yy >= 0 ? yy : yy - 399) / 400;
         long yoe = yy - era * 400;
@@ -279,7 +277,7 @@ string promptCategory(bool allowGeneral) {
     cout << "Categories:\n";
     for (int i = 0; i < NUM_CATEGORIES; ++i) cout << "  " << (i + 1) << ". " << CATEGORIES[i] << '\n';
     if (allowGeneral) cout << "  " << (NUM_CATEGORIES + 1) << ". General (handles every category)\n";
-    while (true) {   // re-prompts until a valid category is entered
+    while (true) {
         string in = readLine("Category (number or name, 0 to cancel): ");
         if (in == "0") throw ValidationException("Operation cancelled.");
         try {
