@@ -330,6 +330,7 @@ private:
     string id, address;
     Date regDate;
     static int totalCitizens;
+    static int nextSeq;
     friend class FileStore;
 public:
     Citizen() : Person(), id(), address(), regDate() { ++totalCitizens; }
@@ -339,6 +340,8 @@ public:
     ~Citizen() override { --totalCitizens; }
 
     static int count() { return totalCitizens; }
+    static string nextId() { return "C" + to_string(nextSeq++); }
+    static void syncSeq(int used) { if (used >= nextSeq) nextSeq = used + 1; }
     const string& getId() const { return id; }
     const string& getAddress() const { return address; }
     const Date& getRegDate() const { return regDate; }
@@ -362,6 +365,7 @@ public:
     bool operator==(const Citizen& o) const { return id == o.id; }
 };
 int Citizen::totalCitizens = 0;
+int Citizen::nextSeq = 101;
 
 class Department
 : public Record {
@@ -722,14 +726,15 @@ public:
             if (g->getId() == r || toUpper(g->getReference()) == r) return *g;
         throw NotFoundException("Grievance '" + ref + "' was not found.");
     }
-    Citizen& registerCitizen(const string& id, const string& name, const string& address,
+    Citizen& registerCitizen(const string& name, const string& address,
                              const string& contact, const Date& regDate) {
-        validateId(id, "Citizen");
         if (!validPersonName(name)) throw ValidationException("Invalid citizen name (letters, spaces, . ' - only).");
         if (isBlank(address)) throw ValidationException("Address cannot be blank.");
         if (!validPhone(contact)) throw ValidationException("Contact number must be exactly 10 digits.");
         if (Date::today() < regDate) throw ValidationException("Registration date cannot be in the future.");
-        Citizen* c = new Citizen(toUpper(id), name, address, contact, regDate);
+        string id = Citizen::nextId();
+        while (citizens.find(id)) id = Citizen::nextId();   // skip any ID already in use
+        Citizen* c = new Citizen(id, name, address, contact, regDate);
         citizens.add(c);
         log("Citizen registered: " + c->getId());
         return *c;
@@ -958,6 +963,8 @@ private:
             vector<string> f = splitFields(line);
             if (f.size() != 5) throw FileException(F_CITIZENS + ": malformed record (record " + to_string(ln) + ")");
             s.citizens.add(new Citizen(f[0], f[1], f[2], f[3], Date::parse(f[4])));
+            if (f[0].size() > 1 && toUpper(f[0])[0] == 'C' && allDigits(f[0].substr(1)) && f[0].size() <= 9)
+                Citizen::syncSeq(stoi(f[0].substr(1)));
         }
     }
     static void loadDepartments(GrievanceSystem& s) {
@@ -1336,14 +1343,14 @@ void subMenu(GrievanceSystem& s, const string& title, const vector<string>& opti
 void citizenHandler(GrievanceSystem& s, int ch) {
     switch (ch) {
         case 1: {
-            string id = readId("Citizen ID (e.g. C101): ", "Citizen");
-            if (s.citizens.find(id)) throw DuplicateException("Citizen ID '" + id + "' already exists.");
             string name = readRequired("Name: ", "Name");
             string addr = readRequired("Address: ", "Address");
             string contact = readRequired("Contact number (10 digits): ", "Contact number");
-            Date d = readDate("Registration date DD-MM-YYYY (Enter = today): ");
-            s.registerCitizen(id, name, addr, contact, d);
+            Date d = Date::today();
+            Citizen& c = s.registerCitizen(name, addr, contact, d);
             cout << "\nCitizen registered successfully.\n";
+            cout << "  Citizen ID        : " << c.getId() << '\n';
+            cout << "  Registration date : " << d.str() << '\n';
             break;
         }
         case 2: {
@@ -1402,7 +1409,7 @@ void grievanceHandler(GrievanceSystem& s, int ch) {
             string desc = readRequired("Description: ", "Description");
             string loc = readRequired("Location: ", "Location");
             int pr = readInt("Priority (1=Low, 2=Medium, 3=High): ", 1, 3, "Priority");
-            Date d = readDate("Submission date DD-MM-YYYY (Enter = today): ");
+            Date d = Date::today();
             Grievance& g = s.registerGrievance(cid, cat, subject, desc, loc, d, pr);
             cout << "\nGrievance registered successfully.\n";
             cout << "  Reference number : " << g.getReference() << '\n';
@@ -1489,7 +1496,7 @@ void departmentHandler(GrievanceSystem& s, int ch) {
             string did = readId("Department ID: ", "Department");
             string staff = readOptional("Staff member (blank = department default): ");
             string reason = (ch == 5) ? readLine("Reason for reassignment: ") : readOptional("Note (optional): ");
-            Date d = readDate("Date DD-MM-YYYY (Enter = today): ");
+            Date d = Date::today();
             s.assignGrievance(ref, did, staff, d, sanitize(reason), ch == 5);
             cout << "\nAssignment saved.\n";
             break;
@@ -1522,7 +1529,7 @@ void progressHandler(GrievanceSystem& s, int ch) {
             else if (target == Status::Closed) text = readLine("Closure details: ");
             else if (target == Status::Reopened) text = readLine("Reason for reopening: ");
             string remarks = readOptional("Staff remarks (optional): ");
-            Date d = readDate("Date DD-MM-YYYY (Enter = today): ");
+            Date d = Date::today();
             s.updateStatus(ref, target, d, remarks, sanitize(text));
             cout << "\nStatus updated. Current status: " << statusName(g.getStatus()) << '\n';
             break;
@@ -1531,7 +1538,7 @@ void progressHandler(GrievanceSystem& s, int ch) {
             string ref = readRequired("Grievance reference or ID: ", "Reference");
             Grievance& g = s.getGrievance(ref);
             string note = readLine("Action taken / staff remark: ");
-            Date d = readDate("Date DD-MM-YYYY (Enter = today): ");
+            Date d = Date::today();
             g.addNote(sanitize(note), d);
             s.log("Action recorded on " + g.getReference());
             cout << "\nAction recorded; history updated.\n";
@@ -1542,7 +1549,7 @@ void progressHandler(GrievanceSystem& s, int ch) {
             Grievance& g = s.getGrievance(ref);
             string res = readLine("Resolution description: ");
             string remarks = readOptional("Staff remarks (optional): ");
-            Date d = readDate("Resolution date DD-MM-YYYY (Enter = today): ");
+            Date d = Date::today();
             s.updateStatus(ref, Status::Resolved, d, remarks, sanitize(res));
             cout << "\nResolution recorded. Status is now " << statusName(g.getStatus()) << ".\n";
             break;
@@ -1551,7 +1558,7 @@ void progressHandler(GrievanceSystem& s, int ch) {
             string ref = readRequired("Grievance reference or ID: ", "Reference");
             Grievance& g = s.getGrievance(ref);
             string det = readLine("Closure details: ");
-            Date d = readDate("Closure date DD-MM-YYYY (Enter = today): ");
+            Date d = Date::today();
             s.updateStatus(ref, Status::Closed, d, "", sanitize(det));
             cout << "\nGrievance " << g.getReference() << " closed.\n";
             break;
@@ -1560,7 +1567,7 @@ void progressHandler(GrievanceSystem& s, int ch) {
             string ref = readRequired("Grievance reference or ID: ", "Reference");
             Grievance& g = s.getGrievance(ref);
             string reason = readLine("Reason for reopening: ");
-            Date d = readDate("Date DD-MM-YYYY (Enter = today): ");
+            Date d = Date::today();
             s.updateStatus(ref, Status::Reopened, d, "", sanitize(reason));
             cout << "\nGrievance " << g.getReference() << " reopened. Status: " << statusName(g.getStatus()) << ".\n";
             break;
@@ -1575,7 +1582,7 @@ void progressHandler(GrievanceSystem& s, int ch) {
             for (Grievance* g : waiting) q.push(g);
             Grievance* next = q.front();
             q.pop();
-            Date d = readDate("Acknowledgement date DD-MM-YYYY (Enter = today): ");
+            Date d = Date::today();
             next->acknowledge(d);
             s.log("Acknowledged " + next->getReference());
             cout << "\nAcknowledged " << next->getReference() << " (" << priorityName(next->getPriority())
@@ -1595,7 +1602,7 @@ void feedbackHandler(GrievanceSystem& s, int ch) {
             int rating = readInt("Satisfaction rating (1-5): ", 1, 5, "Rating");
             bool satisfied = readYesNo("Is the issue resolved to your satisfaction? (Y/N): ");
             string comments = readOptional("Comments (optional): ");
-            Date d = readDate("Date DD-MM-YYYY (Enter = today): ");
+            Date d = Date::today();
             s.addFeedback(ref, rating, comments, satisfied, d);
             cout << "\nFeedback saved.\n";
             if (!satisfied) cout << "The grievance has been REOPENED because the issue remains unresolved.\n";
